@@ -1,6 +1,6 @@
 # Owls and Foxes
 
-A one-word clue game for practicing Codenames-style play. It is a web page with no build step, plus one optional server function.
+A one-word clue game for practicing Codenames-style play. It is a web page with no build step.
 
 ## Run it
 
@@ -40,30 +40,19 @@ A clue is one word plus a number, which is how many cards it points to. The gues
 
 You can also play with your own words: open **Menu** and enter 25 or more under **Use your own cards**.
 
-## The Claude teammate
+## Your teammate
 
-The page finds Claude in one of two ways:
+On any normal website the teammate, the rivals and the hints all run in the page. There is no server, API key or AI service. They use the word links in `words.js`, which lists what each card brings to mind, so the built-in teammate understands about 2,300 clue words. To teach it more, add words to a card's line, strongest link first.
 
-- **As a Claude artifact**, through `window.claude`.
-- **On Vercel**, through the function in `api/claude.js`, which keeps your API key on the server.
+When the same page runs inside Claude as an artifact, Claude plays as your teammate instead.
 
-Without either, a built-in teammate takes over. It only knows the word themes in `T` and `ALSO` in `index.html`.
-
-### Connect Claude on Vercel
-
-1. Create an API key in the [Claude Console](https://platform.claude.com/). API use is billed separately from a Claude subscription. Set a spend limit there, because anyone with your site's address can play.
-2. In your Vercel project, open **Settings > Environment Variables** and add `ANTHROPIC_API_KEY`. Never commit the key.
-3. Redeploy.
-
-Visit `/api/claude` on your site to check: `{"ready":true}` means a key is set.
-
-Set `CLAUDE_MODEL` to use a different model. The default is `claude-sonnet-5-6`. The function only accepts game data from your own site and limits each player to about 40 requests every 10 minutes.
+If you use your own cards, the built-in teammate only knows the ones that are also in `words.js`. "Two people, one phone" works with any words.
 
 ## Code
 
-The game is in `index.html`, the prompts are in `prompts.js` and the server function is in `api/claude.js`. In `index.html`:
+The game is in `index.html`, the word links are in `words.js` and the prompts used only inside Claude are in `prompts.js`. In `index.html`:
 
-- `T`: themes used by the built-in teammate, the rivals and the hints
+- `T`: extra themes for the built-in teammate, the rivals and the hints
 - `POOL`: the words that boards are dealt from
 - `LEVEL`: difficulty names and descriptions
 - `deal()`, `send()`, `guess()` and `foxes()`: the game flow
