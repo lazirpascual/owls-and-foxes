@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Owls and Foxes</title>
-<meta name="claude:search" content="A word-association party game for practicing one-word clues, in the style of Codenames. Play as clue giver with Claude guessing, as guesser with Claude giving clues, or pass one phone between two people. A 25-card board sits under a dusk forest scene with a teal owl and a red fox. Owls start and foxes go second. Pick either team and one of five difficulty levels, with turn reviews and hints.">
+<meta name="claude:search" content="A word-association party game for practicing one-word clues, in the style of Codenames. Play as clue giver with Claude guessing, as guesser with Claude giving clues, or pass one phone between two people. A 25-card board sits under a dusk forest scene with a teal owl and a red fox. Owls start and foxes go second. Pick either team and one of five difficulty levels, with turn reviews and hints. It opens with a logo that joins half an owl's face to half a fox's.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icons/logo.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#47235a"><meta name="apple-mobile-web-app-title" content="Owls &amp; Foxes"><meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffd2bf,#2a1631);--ink:light-dark(#321528,#fdeae0);--soft:light-dark(#6d4353,#d3b3c0);--card:light-dark(#fff9f4,#4b2f55);--panel:light-dark(#fff1e8,#3a2143);--line:light-dark(#e5a68f,#6b4a76);--owl:light-dark(#0c666b,#0f7d80);--owlt:light-dark(#0c666b,#7fe0db);--fox:light-dark(#c4381a,#c93d1f);--foxt:light-dark(#b02f13,#ffa78e);--neu:light-dark(#dcb98a,#8b7050);--trap:light-dark(#21131f,#0b050c)}
@@ -25,7 +27,20 @@ svg{display:block}[hidden]{display:none!important}
 <symbol id="g-f" viewBox="0 0 20 20"><path d="M2 2l5 4h6l5-4-1 9-7 7-7-7z" fill="currentColor"/><path d="M6 10l3 1.5M14 10l-3 1.5" stroke="var(--hole)" stroke-width="1.6"/></symbol>
 <symbol id="g-n" viewBox="0 0 20 20"><path d="M4 16C3 8 9 3 17 3c0 8-5 14-13 13z" fill="currentColor"/></symbol>
 <symbol id="g-x" viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="half-owl" viewBox="0 0 115 102" overflow="visible"><path d="M20 12l20 14h15v70a35 36 0 0 1-35-36z" fill="#138187"/><path d="M20 58v2a35 36 0 0 0 35 36V84Q30 82 20 58z" fill="#0b5f65"/><path d="M55 66l-9 5-9-4a19 22 0 0 0 18 22z" fill="#bfe9df"/><circle cx="38" cy="47" r="15.5" fill="#fff4e2"/><circle cx="40" cy="48" r="8.5" fill="#321528"/><circle cx="43" cy="44.500" r="3" fill="#fff"/><path d="M55 55h-6l6 11z" fill="#ffb347"/></symbol>
+<symbol id="half-fox" viewBox="0 0 115 102" overflow="visible"><path d="M55 26h15L95 6l-4 48-36 42z" fill="#e2532f"/><path d="M90 15L76 29l11 13z" fill="#4b1a22"/><path d="M91 54l-23 7-13 27v8z" fill="#fff0e2"/><path d="M63 48q8 8 17-2" stroke="#321528" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M55 82a7 7 0 0 1 0 14z" fill="#321528"/></symbol>
 </svg>
+<style>
+#splash{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:clamp(56px,16vw,84px);overflow:hidden;background:linear-gradient(#47235a,#b8486a);color:#ffe9dc;font:400 clamp(34px,10vw,56px)/1.05 "Bagel Fat One",Barlow,sans-serif;animation:bye .4s 2s forwards}
+#splash .face{position:relative;width:min(58vw,280px);aspect-ratio:115/102}#splash .face svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#splash i{position:absolute;inset:-14% -8%;aspect-ratio:1;margin:auto;border-radius:50%;background:#ffd9a8;animation:rise .8s cubic-bezier(.2,.8,.3,1) both}
+#splash .a{animation:inl .6s .3s cubic-bezier(.2,1.3,.4,1) both}#splash .b{animation:inr .6s .3s cubic-bezier(.2,1.3,.4,1) both}#splash span{animation:up .4s .85s both}
+@keyframes rise{from{transform:translateY(70vh)}}@keyframes inl{from{transform:translateX(-100vw)}}@keyframes inr{from{transform:translateX(100vw)}}@keyframes up{from{opacity:0;transform:translateY(14px)}}@keyframes bye{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash{display:none}}
+.brand{display:flex;align-items:center;gap:12px}.brand svg{width:58px;height:52px;flex:none}
+</style>
+<div id="splash" aria-hidden="true"><div class="face"><i></i><svg class="a"><use href="#half-owl"/></svg><svg class="b"><use href="#half-fox"/></svg></div><span>Owls and Foxes</span></div>
+<script>{const s=document.getElementById('splash');let seen;try{seen=sessionStorage.getItem('owls-splash');sessionStorage.setItem('owls-splash','1')}catch{}if(seen)s.remove();else{s.onclick=()=>s.remove();setTimeout(()=>s.remove(),2500)}}</script>
 <style>
 header{position:relative;height:clamp(150px,24vw,210px);overflow:hidden}
 header>svg{position:absolute;inset:0;width:100%;height:100%}
@@ -88,7 +103,7 @@ label.o{display:block;padding:10px 14px;border-radius:12px;background:var(--card
 <p><b>Guessing:</b> take the strongest fit first. Ask "if they meant this card, is this the clue they'd have given?" You get one more guess than the number, which is useful for going back to an earlier clue.</p></details></div>
 </main>
 <dialog id="setup" aria-labelledby="st"><form id="sform">
-<h2 id="st" style="font-size:28px">Game menu</h2>
+<div class="brand"><svg aria-hidden="true"><use href="#half-owl"/><use href="#half-fox"/></svg><h2 id="st" style="font-size:28px">Game menu</h2></div>
 <fieldset><legend>Your team</legend><div class="team">
 <label class="o"><input type="radio" name="side" value="o" id="t1" checked><svg viewBox="0 0 20 20" style="color:light-dark(#0c666b,#7fe0db);--hole:var(--card)" aria-hidden="true"><use href="#g-o"/></svg><span><b>Owls</b><br><span class="note">Go first, 9 words</span></span></label>
 <label class="o"><input type="radio" name="side" value="f" id="t2"><svg viewBox="0 0 20 20" style="color:light-dark(#b02f13,#ffa78e);--hole:var(--card)" aria-hidden="true"><use href="#g-f"/></svg><span><b>Foxes</b><br><span class="note">Go second, 8 words</span></span></label></div></fieldset>
@@ -284,7 +299,7 @@ const setsNow=()=>({o:live('o'),f:live('f'),n:live('n'),x:live('x')});
 function deal(mode,pace,own,team){
   setSide(team);
   gen++;skip?.();const ks=mix([...(side==='o'?'oooooooooffffffff':'oooooooofffffffff')+'nnnnnnnx']); /* standard key: 9 for the owls, who start, 8 for the foxes, 7 neutral, 1 trap */
-  S={v:1,side,mode,pace,cards:mix(own||POOL).slice(0,25).map((w,i)=>({w,k:ks[i],r:0})),phase:'clue',targets:[],sel:-1,draft:'',num:1,log:[],used:[],cur:null,left:0,review:null,result:null,msg:'',hint:null,fox:'',own:own||null};
+  S={v:1,side,mode,pace,cards:mix(own||(noAI&&mode==='guess'?POOL.filter(w=>T.some(t=>t[1].includes(w))):POOL)).slice(0,25).map((w,i)=>({w,k:ks[i],r:0})),phase:'clue',targets:[],sel:-1,draft:'',num:1,log:[],used:[],cur:null,left:0,review:null,result:null,msg:'',hint:null,fox:'',own:own||null};
   build();if(side==='f')foxes();else if(mode==='guess')getClue();else render()}
 function over(){
   if(S.cards.some(c=>c.k==='x'&&c.r))return{win:0,t:'The trap ended it'};
@@ -309,7 +324,7 @@ async function send(){
 async function getClue(){
   const me=gen;S.phase='think';S.sel=-1;render();
   const sets=setsNow();let c=await aiClue(sets);if(me!==gen)return;c=c||localClue('o',3);
-  if(!c){S.phase='ready';S.msg="Couldn't make a clue this time. Your own cards need Claude to be available.";return render()}
+  if(!c){S.phase='ready';S.msg="Couldn't find a clue for the cards that are left. Try again, or pass this turn.";return render()}
   S.msg='';record(c.clue,c.number,c.targets,c.why);S.left=c.number+1;S.phase='guess';render()}
 
 async function guess(){
@@ -355,7 +370,7 @@ function dock(focus){
     <div class="row"><button class="main" data-a="send">${S.mode==='duo'?'Hide key and pass':'Send clue'}</button>${+S.pace<3?`<button class="quiet" data-a="hint">${H&&!H.open?'Show the clue':'Hint'}</button>`:''}</div>
     <p class="note">First word on the whole board it brings to mind: is it yours?</p>${note}`}
   else if(p==='think')h=`<h2>${S.mode==='guess'?'Finding you a clue':`Your ${us()} is thinking`}</h2>${S.mode==='guess'?'':`<p class="clue">${esc(S.draft)}, ${S.num}</p>`}<p class="dots" aria-hidden="true"><i></i><i></i><i></i></p><p class="note">If Claude asks for permission, allow it to play with you.</p><div class="row"><button class="quiet" data-a="skip">Use built-in ${us()} instead</button></div>`;
-  else if(p==='ready')h=`<h2>Your turn</h2>${S.msg?`<p class="err">${esc(S.msg)}</p>`:''}<div class="row"><button class="main" data-a="get">Get my clue</button></div>`;
+  else if(p==='ready')h=`<h2>Your turn</h2>${S.msg?`<p class="err">${esc(S.msg)}</p>`:''}<div class="row"><button class="main" data-a="get">Get my clue</button><button class="quiet" data-a="next">Pass this turn</button></div>`;
   else if(p==='guess')h=`<p class="clue">${clueLine(S.cur)}</p><p class="note">${S.left} ${S.left===1?'guess':'guesses'} left${S.left===1&&S.cur.got.length?', a bonus one. Stop if unsure.':''}</p><div class="row"><button class="main" data-a="guess" ${S.sel<0?'disabled':''}>${S.sel<0?'Tap a card':'Guess '+esc(S.cards[S.sel].w)}</button><button class="quiet" data-a="stop" ${S.cur.got.length?'':'disabled'}>Stop here</button></div>${note}`;
   else if(p==='flip')h=`<p class="clue">${clueLine(S.cur)}</p>${rows(S.cur.got.map(i=>row(S.cards[i].k,esc(S.cards[i].w),NAME[S.cards[i].k])))}`;
   else if(p==='review'){const R=S.review,c=S.cur,ok=c.got.filter(i=>S.cards[i].k==='o').length;

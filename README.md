@@ -12,6 +12,10 @@ python3 -m http.server 8000
 
 Then go to http://localhost:8000.
 
+## Put it on your phone
+
+Host the folder (GitHub Pages works: **Settings > Pages**, deploy from `main`), open the address on your phone and choose **Add to Home Screen**. The icons are in `icons/` and are set up in `manifest.json`.
+
 ## How to play
 
 Every board has 25 random cards: 9 for the owls, 8 for the foxes, 7 neutral and 1 trap. Owls always go first and foxes always go second. Find all your words before the other team finds theirs. Revealing the trap ends the game.
