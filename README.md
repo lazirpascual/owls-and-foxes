@@ -1,6 +1,6 @@
 # Owls and Foxes
 
-A one-word clue game for practicing Codenames-style play. It is a single web page with no build step.
+A one-word clue game for practicing Codenames-style play. It is a web page with no build step, plus one optional server function.
 
 ## Run it
 
@@ -14,7 +14,7 @@ Then go to http://localhost:8000.
 
 ## Put it on your phone
 
-Host the folder (GitHub Pages works: **Settings > Pages**, deploy from `main`), open the address on your phone and choose **Add to Home Screen**. The icons are in `icons/` and are set up in `manifest.json`.
+Open the address on your phone and choose **Add to Home Screen**. The icons are in `icons/` and are set up in `manifest.json`.
 
 ## How to play
 
@@ -42,13 +42,26 @@ You can also play with your own words: open **Menu** and enter 25 or more under 
 
 ## The Claude teammate
 
-When the page runs as a Claude artifact, Claude plays as your teammate through `window.claude`. Anywhere else, a built-in teammate takes over. It only knows the word themes in the `T` list in `index.html`, so it understands broad clues such as "Ocean" or "Farm".
+The page finds Claude in one of two ways:
 
-To use Claude on your own site, replace the `ask()` function with a call to a server that holds your API key. Don't put the key in the page.
+- **As a Claude artifact**, through `window.claude`.
+- **On Vercel**, through the function in `api/claude.js`, which keeps your API key on the server.
+
+Without either, a built-in teammate takes over. It only knows the word themes in `T` and `ALSO` in `index.html`.
+
+### Connect Claude on Vercel
+
+1. Create an API key in the [Claude Console](https://platform.claude.com/). API use is billed separately from a Claude subscription. Set a spend limit there, because anyone with your site's address can play.
+2. In your Vercel project, open **Settings > Environment Variables** and add `ANTHROPIC_API_KEY`. Never commit the key.
+3. Redeploy.
+
+Visit `/api/claude` on your site to check: `{"ready":true}` means a key is set.
+
+Set `CLAUDE_MODEL` to use a different model. The default is `claude-sonnet-5-6`. The function only accepts game data from your own site and limits each player to about 40 requests every 10 minutes.
 
 ## Code
 
-Everything is in `index.html`:
+The game is in `index.html`, the prompts are in `prompts.js` and the server function is in `api/claude.js`. In `index.html`:
 
 - `T`: themes used by the built-in teammate, the rivals and the hints
 - `POOL`: the words that boards are dealt from

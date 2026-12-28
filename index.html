@@ -80,7 +80,7 @@ main{max-width:1120px;margin:auto;padding:12px max(12px,env(safe-area-inset-righ
 .f{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 input,textarea{width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--card);padding:8px 12px;font-size:17px}
 .step{display:flex;align-items:center;background:var(--card);border-radius:12px;box-shadow:inset 0 0 0 2px var(--line)}.step button{background:none;font-size:22px;width:44px;padding:0}.step output{width:22px;text-align:center;font-weight:700;font-size:19px}
-.note{color:var(--soft);font-size:15px}.err{color:var(--err);font-weight:600}
+.note{color:var(--soft);font-size:15px}.tagk{font-weight:500;color:var(--soft);font-size:14px;margin-left:4px}.err{color:var(--err);font-weight:600}
 .clue{font:400 clamp(30px,8vw,42px)/1.05 "Bagel Fat One",Barlow,sans-serif;overflow-wrap:anywhere}
 ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px}li svg{width:20px;height:20px;margin-top:2px}li .note{display:block}
 li.k-x{background:none;color:var(--ink);box-shadow:none}li b,li .note{color:var(--ink)}li .note{color:var(--soft)}
@@ -117,6 +117,7 @@ label.o{display:block;padding:10px 14px;border-radius:12px;background:var(--card
 <p class="note" id="stats"></p>
 <div class="row"><button class="main" type="submit">Deal a new board</button><button class="quiet" type="button" id="cancel">Keep playing</button></div>
 </form></dialog>
+<script src="prompts.js"></script>
 <script>{
 const T=`Astronomy:Moon Star Saturn Satellite Telescope Alien Jupiter Mercury Space
 Ocean:Whale Shark Octopus Wave Ship Pirate Seal Beach
@@ -242,7 +243,12 @@ const LEVEL=[['Practice','No rival turns, so take your time. Hints are on.'],['E
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch{return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 const glyph=k=>`<svg aria-hidden="true"><use href="#g-${side==='f'&&'of'.includes(k)?(k==='o'?'f':'o'):k}"/></svg>`;
 let S,gen=0,skip=null,busyBetter=false,noAI=false;
-const useAI=(async()=>{try{return await window.claude?.use?.('sample')||null}catch{return null}})();
+/* Claude is reached through window.claude inside Claude, or through api/claude.js on a site with a key */
+const useAI=(async()=>{
+  if(window.claude?.use){try{const c=await window.claude.use('sample');return c?(type,data,signal)=>c.json(OWL_PROMPTS[type](data),{signal,cache:false}):null}catch{return null}}
+  if(!location.protocol.startsWith('http'))return null;
+  try{const r=await fetch('api/claude');if(!r.ok||!(await r.json()).ready)return null}catch{return null}
+  return async(type,data,signal)=>{const r=await fetch('api/claude',{method:'POST',signal,headers:{'content-type':'application/json'},body:JSON.stringify({type,data})}),v=await r.json().catch(()=>({}));if(r.ok)return v;throw{code:{busy:'rate_limited',bad_key:'bad_key',no_key:'no_key'}[v.error]||'failed'}}})();
 useAI.then(s=>{if(!s){noAI=true;if(S)dock()}});
 
 const live=k=>S.cards.filter(c=>!c.r&&(!k||c.k===k)).map(c=>c.w);
@@ -260,39 +266,113 @@ function localClue(side,max,sets){
     const n=k=>get(k).filter(w=>ws.includes(w)).length,s=Math.min(h.length,max)*2-n('x')*20-n(opp)*4-n('n')*1.5+Math.random()*.5;
     if(!best||s>best.s)best={s,clue:t,targets:h.slice(0,max)}}
   return best&&best.s>-10?{...best,number:best.targets.length,why:`${best.clue} links ${best.targets.join(', ')}.`}:null}
+const ALSO=`Astronomy:planet planets orbit galaxy cosmos sky nasa solar astronaut universe
+Ocean:sea marine water underwater nautical sailor aquatic boat swim
+Desert:dry sahara egyptian cactus
+Royal:royalty monarch throne palace regal majesty kingdom
+Medieval:castle armor armour middle fantasy
+Medicine:medical health sick emergency patient clinic healthcare
+Music:musical instrument song orchestra band melody musician tune
+Metal:metallic element steel
+Winter:christmas december frozen freezing frost arctic antarctica chilly
+Insect:insects bugs creepy crawl
+Breakfast:toast pancake syrup morning brunch
+Fruit:fruits juice smoothie
+Citrus:sour vitamin
+Money:cash rich currency finance dollar wealth
+Gambling:vegas bet gamble luck poker wager
+Baseball:mlb pitcher homerun batter
+Aviation:flight flying air airport wings sky airplane
+Kitchen:cooking chef utensils dishes cookware
+Carpenter:carpentry construct build diy woodwork
+Stage:broadway drama actor performance musical show perform
+Classroom:education student learn class learning
+Office:desk work business
+Computer:internet tech technology digital online software keyboard
+Farm:farmer barn animals livestock
+Woods:nature wilderness hiking
+Puppy:canine pet bark
+Circus:clown acrobat ringmaster
+Safari:africa savanna zoo wild
+Europe:european continent
+Country:nation countries nations
+Metropolis:city cities urban
+Myth:mythical legend mythology fantasy mythological folklore
+Halloween:spooky scary costume october horror trick
+Wedding:marriage bride groom marry
+Jewelry:jewellery jewel precious shiny gem
+Camping:campfire camp outdoors
+Hot:heat burn warm burning
+Weather:forecast storm climate
+Crime:criminal illegal robbery burglar detective murder
+Trial:judge jury legal justice
+Espionage:secret spies agent bond undercover
+Army:military soldiers battle combat
+Magic:wizard magical magician sorcery potter
+Sewing:tailor stitch thread knit
+Clothing:clothes fashion wear outfit wardrobe apparel
+Footwear:feet shoes sneakers
+Sand:sandy dune
+Vacation:holiday travel tourist tourism
+Bathroom:toilet shower
+River:flow flowing
+Vehicle:drive transportation transport road driving wheels
+Railway:railroad subway locomotive
+Race:racing speed fast
+Garden:gardening plant plants gardener
+Vegetable:veggie vegetables
+Romance:love romantic valentine
+Sweet:candy sugar dessert
+Condiment:sauce burger
+Anatomy:body human bodypart
+Tall:high height big
+Construction:builder building
+Bird:birds feather feathers wing beak
+Venom:venomous deadly sting toxic
+Explosive:explode explosion blast
+Laboratory:lab science experiment research chemistry
+Holy:religion religious jesus god heaven pray worship christian bible
+Sleep:sleepy tired dream bedtime
+Movie:movies cinema oscar actor hollywood
+Comics:marvel hero heroes batman superman
+Sport:sports athlete game olympics
+Fishing:fisherman bait
+Prehistoric:extinct ancient jurassic
+Assassin:kill killer murder death dangerous
+Shape:shapes geometry
+Drink:beverage thirsty liquid
+Haunted:ghostly spooky scary
+Literature:book books read reading author library
+Stone:stones rocky
+Rich:wealthy luxury expensive
+Hardware:toolbox
+Prison:jail
+Tool:tools handy`.split('\n').map(l=>{const[t,w]=l.split(':');return[t,w.split(' ')]});
+const suggest=()=>{const want=S.targets.length?S.targets.map(i=>S.cards[i].w):live('o'),trap=live('x');return T.filter(t=>!illegal(t[0])&&!S.used.includes(low(t[0]))&&!t[1].some(w=>trap.includes(w))).map(t=>[t[0],t[1].filter(w=>want.includes(w)).length]).filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0])};
 function localGuess(clue,n){
-  const l=low(clue),t=T.find(t=>low(t[0])===l||stem(t[0])===stem(l)),words=live();let r=[];
-  if(t)r=words.filter(w=>t[1].includes(w)).map(w=>({word:w,why:`Fits ${t[0].toLowerCase()}.`}));
+  const l=low(clue),al=ALSO.filter(a=>a[1].some(x=>x===l||stem(x)===stem(l))).map(a=>a[0]),hit=T.filter(t=>low(t[0])===l||stem(t[0])===stem(l)||al.includes(t[0])).sort((a,b)=>b[1].filter(w=>live().includes(w)).length-a[1].filter(w=>live().includes(w)).length),t=hit[0],words=live();let r=[];
+  if(t)r=words.filter(w=>t[1].includes(w)).map(w=>({word:w,why:`${w} is in my "${t[0]}" group, along with ${t[1].filter(x=>x!==w).slice(0,3).join(', ')}.`}));
   else{const ts=T.filter(t=>t[1].some(w=>low(w)===l));r=words.map(w=>({word:w,s:ts.filter(t=>t[1].includes(w)).length,why:'Shares a theme with '+clue+'.'})).filter(x=>x.s).sort((a,b)=>b.s-a.s)}
   return r.length?r.slice(0,n+2):null}
 
 /* Claude, with a way out if it is slow or unavailable */
-async function ask(prompt){
-  const ac=new AbortController();let timer;
-  const out=new Promise(r=>{skip=()=>r(null);timer=setTimeout(()=>r(null),60000)});
-  const go=(async()=>{const s=await useAI;if(!s)return null;try{return await s.json(prompt,{signal:ac.signal,cache:false})}catch(e){if(e?.code==='not_granted')noAI=true;return null}})();
+let whyNot='';
+async function ask(type,data){
+  const ac=new AbortController();let timer;whyNot='';
+  const out=new Promise(r=>{skip=()=>{whyNot='You chose the built-in teammate for this turn.';r(null)};timer=setTimeout(()=>{whyNot='Claude took too long to answer.';r(null)},90000)});
+  const go=(async()=>{const s=await useAI;if(!s){whyNot="This version of the game isn't connected to Claude.";return null}
+    for(let i=0;i<2;i++)try{return await s(type,data,ac.signal)}catch(e){const c=e?.code;if(c==='not_granted'){noAI=true;whyNot="Claude doesn't have permission to play. Reload the page to be asked again.";return null}if(c==='rate_limited'){whyNot="Claude has hit a usage limit. Try again in a few minutes.";return null}if(c==='bad_key'||c==='no_key'){whyNot="This site's Claude key is missing or isn't working.";return null}if(ac.signal.aborted)return null;whyNot="Claude's answer didn't come through."}
+    return null})();
   const v=await Promise.race([go,out]);clearTimeout(timer);ac.abort();skip=null;return v}
+const txt=(v,n=600)=>typeof v==='string'?v.trim().slice(0,n):'';
 async function aiGuess(clue,n){
-  const words=mix(live()),past=S.log.filter(t=>t.by==='o').map(t=>`${t.clue} ${t.n}`).join('; ')||'none';
-  const v=await ask(`You are the guesser in a word-association party game like Codenames. Your teammate, who can see which cards are ours, gave the clue "${clue}" for ${n} card(s). You cannot see the key.
-Cards still on the board: ${words.join(', ')}.
-Earlier clues from your teammate: ${past}.
-One card loses the game. Read the clue as an ordinary person would, including misspellings, pop culture and second meanings. Rank the ${Math.min(n+2,words.length)} best fitting cards, strongest first. Judge honestly by fit; do not try to guess the hidden key any other way.
-Reply with JSON only: {"ranking":[{"word":"exact card","why":"under 12 plain words"}]}`);
-  const seen=new Set(),r=(Array.isArray(v?.ranking)?v.ranking:[]).filter(x=>{const i=find(x?.word);if(i<0||S.cards[i].r||seen.has(i))return false;seen.add(i);x.word=S.cards[i].w;return true}).map(x=>({word:x.word,why:String(x.why||'').slice(0,140)}));
-  return r.length?r:null}
-async function aiClue(sets){
-  const v=await ask(`You are the clue giver in a word-association party game like Codenames. Give ONE single-word clue linking 2 or 3 of our cards (1 only if nothing links safely).
-Our cards: ${sets.o.join(', ')}.
-Rival cards, avoid: ${sets.f.join(', ')||'none'}.
-Neutral cards, avoid: ${sets.n.join(', ')||'none'}.
-Trap cards, never hint at them: ${sets.x.join(', ')}.
-Clues already used: ${S.used.join(', ')||'none'}.
-${+S.pace<2?'Use an obvious, everyday clue a beginner would get.':+S.pace>2?'Aim for 3 or 4 cards when a fair clue exists. Second meanings are welcome.':''}
-The clue must be one real word, must not be, contain or be a form of any card above. Before answering, check that no card outside our list fits the clue better than your targets.
-Reply with JSON only: {"clue":"word","targets":["exact card"],"why":"under 25 plain words on how it links them"}`);
+  const v=await ask('guess',{clue,n,words:mix(live()),earlier:S.log.filter(t=>t.by==='o').map(t=>({clue:t.clue,n:t.n}))});
+  const seen=new Set(),r=(Array.isArray(v?.ranking)?v.ranking:[]).filter(x=>{const i=find(x?.word);if(i<0||S.cards[i].r||seen.has(i))return false;seen.add(i);x.word=S.cards[i].w;return true}).map(x=>({word:x.word,why:txt(x.why,160)}));
+  return r.length?Object.assign(r,{reading:txt(v.reading)}):null}
+async function aiClue(sets,student){
+  const v=await ask('clue',{sets,used:S.used,level:+S.pace,...(student?{student}:{})});
   if(!v||typeof v.clue!=='string')return null;const all=Object.values(sets).flat(),t=[...new Set((Array.isArray(v.targets)?v.targets:[]).map(x=>sets.o.find(w=>low(w)===low(String(x)))).filter(Boolean))];
-  return t.length&&!illegal(v.clue,all)?{clue:v.clue.trim(),targets:t,number:t.length,why:String(v.why||'').slice(0,220)}:null}
+  return t.length&&!illegal(v.clue,all)?{clue:v.clue.trim(),targets:t,number:t.length,why:txt(v.why),lesson:txt(v.lesson)}:txt(v.lesson)?{none:true,lesson:txt(v.lesson)}:null}
 const setsNow=()=>({o:live('o'),f:live('f'),n:live('n'),x:live('x')});
 
 /* Game flow */
@@ -316,16 +396,16 @@ async function send(){
   if(S.mode==='duo'){record(clue,n,tg,'');S.before=setsNow();S.left=n+1;S.draft='';S.targets=[];S.phase='pass';S.to='guesser';return render()}
   S.phase='think';render();
   let r=await aiGuess(clue,n),viaAI=!!r;if(me!==gen)return;r=r||localGuess(clue,n);
-  if(!r){S.phase='clue';S.msg="Claude isn't answering, and the built-in guesser doesn't know that clue. Try again, or use a broad theme such as Ocean or Farm.";return render()}
-  S.before=setsNow();record(clue,n,tg,'');S.draft='';S.targets=[];S.phase='flip';render();
-  let k=0;for(const g of r.slice(0,n)){await sleep(k?1000:350);if(me!==gen)return;const i=find(g.word);S.cur.got.push(i);k++;flip(i);const o=over();if(o){S.review={rank:r,k};await sleep(700);if(me===gen)finish(o);return}if(S.cards[i].k!=='o')break}
+  if(!r){S.phase='clue';const tip=suggest();S.msg=`${whyNot} The built-in teammate doesn't know "${clue}" for this board, so your turn isn't used.${tip.length?` It would understand ${tip.join(', ')}.`:' Try a broader theme.'}`;return render()}
+  S.before=setsNow();record(clue,n,tg,'');S.cur.think={reading:r.reading||'',rank:[...r],builtin:viaAI?'':whyNot||'The built-in teammate guessed.'};S.draft='';S.targets=[];S.phase='flip';render();
+  let k=0;for(const g of r.slice(0,n)){await sleep(k?1700:350);if(me!==gen)return;const i=find(g.word);S.cur.got.push(i);k++;flip(i);const o=over();if(o){S.review={rank:r,k};await sleep(700);if(me===gen)finish(o);return}if(S.cards[i].k!=='o')break}
   await sleep(600);if(me===gen)toReview({rank:r,k,viaAI})}
 
 async function getClue(){
   const me=gen;S.phase='think';S.sel=-1;render();
-  const sets=setsNow();let c=await aiClue(sets);if(me!==gen)return;c=c||localClue('o',3);
+  const sets=setsNow();let c=await aiClue(sets);if(me!==gen)return;const by=c&&!c.none?'':whyNot;if(c?.none)c=null;c=c||localClue('o',3);
   if(!c){S.phase='ready';S.msg="Couldn't find a clue for the cards that are left. Try again, or pass this turn.";return render()}
-  S.msg='';record(c.clue,c.number,c.targets,c.why);S.left=c.number+1;S.phase='guess';render()}
+  S.msg='';record(c.clue,c.number,c.targets,c.why);S.cur.builtin=by;S.left=c.number+1;S.phase='guess';render()}
 
 async function guess(){
   const i=S.sel,me=gen;if(i<0)return;S.sel=-1;S.left--;S.cur.got.push(i);S.phase='flip';flip(i);await sleep(750);if(me!==gen)return;
@@ -347,7 +427,8 @@ function nextTurn(){S.cur=null;S.review=null;S.num=1;S.targets=[];S.msg='';S.hin
 function hint(){
   if(S.hint&&!S.hint.open)S.hint.open=true;else{const c=localClue('o',3);S.hint=c?{...c,open:false}:{none:true,open:true}}dock()}
 async function better(){
-  const me=gen,b=S.before;busyBetter=true;dock();const c=await aiClue(b)||localClue('o',3,b);busyBetter=false;if(me!==gen||!S.review)return;S.review.better=c||{none:true};dock()}
+  const me=gen,b=S.before,c0=S.cur;busyBetter=true;dock();
+  const c=await aiClue(b,{clue:c0.clue,n:c0.n,targets:c0.targets,picked:c0.got.map(i=>({word:S.cards[i].w,kind:S.cards[i].k}))})||localClue('o',3,b);busyBetter=false;if(me!==gen||!S.review)return;S.review.better=c||{none:true};dock()}
 
 /* Drawing */
 const showKey=()=>S.phase==='over'||S.mode==='spy'||(S.mode==='duo'&&S.phase==='clue');
@@ -360,34 +441,35 @@ function board(){const key=showKey();S.cards.forEach((c,i)=>{const e=$('board').
   e.setAttribute('aria-label',c.w+(vis?', '+NAME[c.k]:'')+(c.r?', revealed':''));e.setAttribute('aria-pressed',on);
   e.disabled=!!c.r||!(S.phase==='guess'||(S.phase==='clue'&&c.k==='o'))})}
 const rows=a=>`<ol>${a.join('')}</ol>`,row=(k,b,s='')=>`<li class="k-${k}"><span style="color:var(--${k==='o'?'owlt':k==='f'?'foxt':'soft'});--hole:var(--panel)">${glyph(k)}</span><span><b>${b}</b>${s?`<span class="note">${s}</span>`:''}</span></li>`;
+const thinkRows=c=>{const t=c.think,k=c.got.length;return`${t.builtin?`<p class="err">${esc(t.builtin)} The built-in teammate guessed instead. It only matches word themes, so its reasons are brief.</p>`:''}${t.reading?`<p><b>How Claude read it:</b> ${esc(t.reading)}</p>`:''}${rows(t.rank.map((g,j)=>{const q=S.cards[find(g.word)];return row(j<k||S.mode==='spy'?q.k:'n',esc(g.word)+(j<k?` <span class="tagk">${NAME[q.k]}</span>`:' <span class="tagk">next choice</span>'),esc(g.why)+(c.targets.includes(g.word)?' <b>You aimed for this.</b>':''))}))}`};
 const clueLine=c=>`${esc(c.clue)}, ${c.n??c.number}`;
 function dock(focus){
-  const p=S.phase,d=$('dock'),note=noAI&&S.mode!=='duo'?`<p class="note">Claude isn't available here, so the built-in word themes are standing in.</p>`:'';let h='';
+  const p=S.phase,d=$('dock'),note=noAI&&S.mode!=='duo'?`<p class="note">This version isn't connected to Claude, so a built-in teammate is playing. It only understands themes such as Ocean, Music or Farm.</p>`:'';let h='';
   if(p==='clue'){const H=S.hint;h=`<h2>Your clue</h2><p class="note" id="aim">${aim()}</p>
     <div class="f"><input id="clue" autocomplete="off" autocapitalize="words" enterkeyhint="send" maxlength="30" placeholder="One word" aria-label="Clue" value="${esc(S.draft)}"><div class="step"><button data-a="less" aria-label="Fewer cards">−</button><output id="num">${S.num}</output><button data-a="more" aria-label="More cards">+</button></div></div>
     ${S.msg?`<p class="err" role="alert">${esc(S.msg)}</p>`:''}
     ${H?`<p>${H.none?'No safe pair stands out. A clean clue for 1 is a good move here.':H.open?`Try <b>${esc(H.clue)}, ${H.number}</b> for ${esc(H.targets.join(', '))}.`:`Look at <b>${esc(H.targets.join(' and '))}</b>. What do they share?`}</p>`:''}
     <div class="row"><button class="main" data-a="send">${S.mode==='duo'?'Hide key and pass':'Send clue'}</button>${+S.pace<3?`<button class="quiet" data-a="hint">${H&&!H.open?'Show the clue':'Hint'}</button>`:''}</div>
-    <p class="note">First word on the whole board it brings to mind: is it yours?</p>${note}`}
+    <p class="note">First word on the whole board it brings to mind: is it yours?</p>${S.msg?'':note}`}
   else if(p==='think')h=`<h2>${S.mode==='guess'?'Finding you a clue':`Your ${us()} is thinking`}</h2>${S.mode==='guess'?'':`<p class="clue">${esc(S.draft)}, ${S.num}</p>`}<p class="dots" aria-hidden="true"><i></i><i></i><i></i></p><p class="note">If Claude asks for permission, allow it to play with you.</p><div class="row"><button class="quiet" data-a="skip">Use built-in ${us()} instead</button></div>`;
   else if(p==='ready')h=`<h2>Your turn</h2>${S.msg?`<p class="err">${esc(S.msg)}</p>`:''}<div class="row"><button class="main" data-a="get">Get my clue</button><button class="quiet" data-a="next">Pass this turn</button></div>`;
   else if(p==='guess')h=`<p class="clue">${clueLine(S.cur)}</p><p class="note">${S.left} ${S.left===1?'guess':'guesses'} left${S.left===1&&S.cur.got.length?', a bonus one. Stop if unsure.':''}</p><div class="row"><button class="main" data-a="guess" ${S.sel<0?'disabled':''}>${S.sel<0?'Tap a card':'Guess '+esc(S.cards[S.sel].w)}</button><button class="quiet" data-a="stop" ${S.cur.got.length?'':'disabled'}>Stop here</button></div>${note}`;
-  else if(p==='flip')h=`<p class="clue">${clueLine(S.cur)}</p>${rows(S.cur.got.map(i=>row(S.cards[i].k,esc(S.cards[i].w),NAME[S.cards[i].k])))}`;
+  else if(p==='flip')h=`<p class="clue">${clueLine(S.cur)}</p>${rows(S.cur.got.map(i=>{const g=S.cur.think?.rank.find(x=>x.word===S.cards[i].w);return row(S.cards[i].k,esc(S.cards[i].w)+` <span class="tagk">${NAME[S.cards[i].k]}</span>`,esc(g?.why))}))}`;
   else if(p==='review'){const R=S.review,c=S.cur,ok=c.got.filter(i=>S.cards[i].k==='o').length;
     h=`<h2>${ok} found with ${esc(c.clue)}</h2>`;
     if(R.rank){const miss=c.targets.filter(w=>!S.cards[find(w)].r);
-      h+=rows(R.rank.map((g,j)=>{const q=S.cards[find(g.word)];return row(q.k,esc(g.word)+(j<R.k?'':' (next in line)'),esc(g.why)+(c.targets.includes(g.word)?' You aimed for this.':''))}));
+      h+=c.think?thinkRows(c):'';
       if(miss.length)h+=`<p>Missed: <b>${esc(miss.join(', '))}</b>. ${ok<c.n?'Another card fit the clue better.':''}</p>`;
-      const B=R.better;h+=B?`<p>${B.none?'No better clue turned up for that board.':`<b>${esc(B.clue)}, ${B.number}</b> would point to ${esc(B.targets.join(', '))}. ${esc(B.why)}`}</p>`:''}
-    else{h+=rows(c.got.map(i=>row(S.cards[i].k,esc(S.cards[i].w),NAME[S.cards[i].k])));if(S.mode==='guess'&&R.shown)h+=`<p>The clue meant <b>${esc(c.targets.join(', '))}</b>. ${esc(c.why)}</p>`}
-    h+=`<div class="row"><button class="main" data-a="next">${+S.pace?them()+"' turn":'Next turn'}</button>${R.rank&&!R.better?`<button class="quiet" data-a="better" ${busyBetter?'disabled':''}>${busyBetter?'Looking…':'Show another clue'}</button>`:''}${S.mode==='guess'&&!R.shown?'<button class="quiet" data-a="why">Reveal what it meant</button>':''}</div>`}
+      const B=R.better;h+=B?`${B.lesson?`<p><b>Coaching:</b> ${esc(B.lesson)}</p>`:''}<p>${B.none?'No other clue turned up for that board.':`<b>Another option: ${esc(B.clue)}, ${B.number}</b> for ${esc(B.targets.join(', '))}. ${esc(B.why)}`}</p>`:''}
+    else{h+=rows(c.got.map(i=>row(S.cards[i].k,esc(S.cards[i].w),NAME[S.cards[i].k])));if(S.mode==='guess'&&R.shown)h+=`${c.builtin?`<p class="err">${esc(c.builtin)} The built-in teammate gave this clue.</p>`:''}<p>The clue meant <b>${esc(c.targets.join(', '))}</b>. ${esc(c.why)}</p>`}
+    h+=`<div class="row"><button class="main" data-a="next">${+S.pace?them()+"' turn":'Next turn'}</button>${R.rank&&!R.better?`<button class="quiet" data-a="better" ${busyBetter?'disabled':''}>${busyBetter?'Thinking…':'Coach me'}</button>`:''}${S.mode==='guess'&&!R.shown?'<button class="quiet" data-a="why">Reveal what it meant</button>':''}</div>`}
   else if(p==='rival')h=`<h2>${them()}' turn</h2><p class="clue" style="color:var(--foxt)">${esc(S.fox)||'Whispering…'}</p>`;
   else if(p==='pass')h=`<h2>Pass the phone to the ${S.to}</h2><p class="note">${S.to==='guesser'?'The key is hidden now.':'The key shows on the next screen, so only the clue giver should look.'}</p><div class="row"><button class="main" data-a="took">I'm the ${S.to}</button></div>`;
   else if(p==='over'){const mine=S.log.filter(t=>t.by==='o'),hit=mine.reduce((a,t)=>a+t.got.filter(i=>S.cards[i].k==='o').length,0);
-    h=`<h2 style="font-size:32px">${S.result.win?(side==='o'?'Owls':'Foxes'):them()} win</h2><p>${S.result.t}. ${LEVEL[S.pace][0]} level, ${hit} ${hit===1?'word':'words'} in ${mine.length} ${mine.length===1?'turn':'turns'}.</p><div class="row"><button class="main" data-a="again">Play again</button><button class="quiet" data-a="setup">Change settings</button></div>`}
+    h=`<h2 style="font-size:32px">${S.result.win?(side==='o'?'Owls':'Foxes'):them()} win</h2><p>${S.result.t}. ${LEVEL[S.pace][0]} level, ${hit} ${hit===1?'word':'words'} in ${mine.length} ${mine.length===1?'turn':'turns'}.</p><div class="row"><button class="main" data-a="again">Play again</button><button class="quiet" data-a="setup">Change settings</button></div>${S.cur?.think?`<h2>The last turn</h2>${thinkRows(S.cur)}`:''}`}
   d.innerHTML=h;if(focus)$('clue')?.focus();save()}
 const aim=()=>S.targets.length?`Aiming for <b>${esc(S.targets.map(i=>S.cards[i].w).join(', '))}</b>`:`Tap the ${us()} cards you want to link.`;
-function log(){$('log').innerHTML=S.log.map(t=>{const show=S.phase==='over'&&t.targets?.length?` Meant: ${esc(t.targets.join(', '))}.`:'';return row(t.by,t.clue?clueLine(t):'No clue',t.got.map(i=>`${esc(S.cards[i].w)} (${NAME[S.cards[i].k]})`).join(', ')+show)}).join('')||'<li style="display:block" class="note">Nothing yet.</li>'}
+function log(){$('log').innerHTML=S.log.map(t=>{const end=S.phase==='over',th=t.think,show=(end&&t.targets?.length?`<br>Meant: ${esc(t.targets.join(', '))}. ${esc(t.why)}`:'')+(th&&t!==S.cur?(th.reading?`<br>${esc(th.reading)}`:'')+th.rank.slice(0,t.got.length).map(g=>`<br><b>${esc(g.word)}:</b> ${esc(g.why)}`).join(''):'');return row(t.by,t.clue?clueLine(t):'No clue',t.got.map(i=>`${esc(S.cards[i].w)} (${NAME[S.cards[i].k]})`).join(', ')+show)}).join('')||'<li style="display:block" class="note">Nothing yet.</li>'}
 function render(){board();fit();dock();log();$('no').textContent=live('o').length;$('nf').textContent=live('f').length;$('sf').className=S.phase==='rival'?'on':'';$('so').className=S.phase==='rival'||S.phase==='over'?'':'on'}
 function save(){store.set('owls-game-2',S)}
 
